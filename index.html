@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام حفظ الأكواد والروابط</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --background-color: #f5f7fa;
+            --card-color: #ffffff;
+            --text-color: #333333;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .form-container {
+            background-color: var(--card-color);
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        textarea {
+            height: 120px;
+            resize: vertical;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        .items-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .item-card {
+            background-color: var(--card-color);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+
+        .item-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .item-type {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .item-content {
+            margin-bottom: 15px;
+            word-break: break-all;
+        }
+
+        .item-description {
+            color: #666;
+            font-style: italic;
+        }
+
+        .item-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-copy {
+            background-color: #27ae60;
+        }
+
+        .btn-delete {
+            background-color: #e74c3c;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #777;
+        }
+
+        .search-container {
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .items-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>نظام حفظ الأكواد والروابط</h1>
+            <p>مكان واحد لحفظ جميع الأكواد والروابط المهمة</p>
+        </header>
+
+        <div class="form-container">
+            <h2>إضافة كود أو رابط جديد</h2>
+            <form id="itemForm">
+                <div class="form-group">
+                    <label for="type">النوع:</label>
+                    <select id="type" required>
+                        <option value="">اختر النوع</option>
+                        <option value="code">كود</option>
+                        <option value="link">رابط</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="content">المحتوى:</label>
+                    <textarea id="content" placeholder="أدخل الكود أو الرابط هنا..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="description">الوصف:</label>
+                    <input type="text" id="description" placeholder="ما هذا الكود أو الرابط؟" required>
+                </div>
+                <button type="submit">حفظ</button>
+            </form>
+        </div>
+
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="ابحث في الأكواد والروابط...">
+        </div>
+
+        <div id="itemsList" class="items-container">
+            <!-- سيتم عرض العناصر هنا -->
+        </div>
+    </div>
+
+    <script>
+        // الحصول على العناصر من localStorage أو إنشاء مصفوفة فارغة
+        let items = JSON.parse(localStorage.getItem('codeLinkItems')) || [];
+
+        // عناصر DOM
+        const itemForm = document.getElementById('itemForm');
+        const itemsList = document.getElementById('itemsList');
+        const searchInput = document.getElementById('searchInput');
+
+        // عرض العناصر
+        function renderItems(filteredItems = null) {
+            const itemsToRender = filteredItems || items;
+            
+            if (itemsToRender.length === 0) {
+                itemsList.innerHTML = `
+                    <div class="empty-state">
+                        <h3>لا توجد عناصر محفوظة</h3>
+                        <p>ابدأ بإضافة أول كود أو رابط</p>
+                    </div>
+                `;
+                return;
+            }
+
+            itemsList.innerHTML = itemsToRender.map((item, index) => `
+                <div class="item-card">
+                    <div class="item-header">
+                        <h3>${item.description}</h3>
+                        <span class="item-type">${item.type === 'code' ? 'كود' : 'رابط'}</span>
+                    </div>
+                    <div class="item-content">
+                        <pre>${item.content}</pre>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn-copy" onclick="copyToClipboard(${index})">نسخ</button>
+                        <button class="btn-delete" onclick="deleteItem(${index})">حذف</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // إضافة عنصر جديد
+        itemForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const type = document.getElementById('type').value;
+            const content = document.getElementById('content').value;
+            const description = document.getElementById('description').value;
+            
+            const newItem = {
+                type,
+                content,
+                description,
+                id: Date.now() // استخدام الطابع الزمني كمعرف فريد
+            };
+            
+            items.push(newItem);
+            localStorage.setItem('codeLinkItems', JSON.stringify(items));
+            
+            // إعادة تعيين النموذج
+            itemForm.reset();
+            
+            // إعادة عرض العناصر
+            renderItems();
+            
+            // إظهار رسالة نجاح
+            alert('تم حفظ العنصر بنجاح!');
+        });
+
+        // نسخ المحتوى إلى الحافظة
+        function copyToClipboard(index) {
+            const item = items[index];
+            navigator.clipboard.writeText(item.content)
+                .then(() => {
+                    alert('تم نسخ المحتوى إلى الحافظة');
+                })
+                .catch(err => {
+                    console.error('فشل في النسخ: ', err);
+                    alert('فشل في نسخ المحتوى');
+                });
+        }
+
+        // حذف عنصر
+        function deleteItem(index) {
+            if (confirm('هل أنت متأكد من حذف هذا العنصر؟')) {
+                items.splice(index, 1);
+                localStorage.setItem('codeLinkItems', JSON.stringify(items));
+                renderItems();
+            }
+        }
+
+        // البحث في العناصر
+        searchInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const filteredItems = items.filter(item => 
+                item.description.toLowerCase().includes(searchTerm) || 
+                item.content.toLowerCase().includes(searchTerm)
+            );
+            renderItems(filteredItems);
+        });
+
+        // العرض الأولي للعناصر
+        renderItems();
+    </script>
+</body>
+</html>
